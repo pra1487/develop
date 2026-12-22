@@ -1,0 +1,62 @@
+claim = {
+    "claim_id": "C1001",
+    "notes": [
+        {"note_id": "N1", "text": "Initial review"},
+        {"note_id": "N2", "text": "Adjuster assigned"}
+    ],
+    "documents": [
+        {"doc_id": "D1", "type": "PDF"},
+        {"doc_id": "D2", "type": "IMAGE"}
+    ]
+}
+
+def run(data):
+
+    result_d = {}
+
+    for k, v in data.items():
+        if isinstance(v, dict):
+            result_d.update(run(v))
+            
+        elif isinstance(v, list):
+            for i,item in enumerate(v,start=1):
+                if(isinstance(item, dict)):
+                    nested = run(item)
+
+                    for key, value in nested.items():
+                        result_d[f"{k}_{i}_{key}"]=value
+                
+        else:
+            result_d[k]=v
+            
+    return result_d
+
+print(run(claim))
+
+
+import xml.etree.ElementTree as ET
+import csv
+
+# Read XML data
+tree = ET.parse("D://data/sample_xml.xml")
+root = tree.getroot()
+
+print(root)
+
+# Extract all records dynamically
+records = [element.attrib for element in root]
+
+
+#Identify all unique column names dynamically
+columns = list(dict.fromkeys(
+    key for record in records
+    for key in record.keys()
+    ))
+
+#writing into CSV
+with open("D://data/policy.csv","w", newline='') as file:
+    writer = csv.DictWriter(file, fieldnames=columns)
+    writer.writeheader()
+    writer.writerows(records)
+
+print('All done')
